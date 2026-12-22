@@ -239,8 +239,13 @@
 
       <!-- STEP 1 : NAME -->
       <div id="step1">
-        <h2>Full Name</h2>
-        <p class="sub">Step 1 of 4 — Enter your full name.</p>
+        <h2>Choose Your Team</h2>
+        <p class="sub">Step 1 of 4 — Select your team, then enter your full name.</p>
+        <label>Team</label>
+        <div style="display:flex;gap:10px;margin:8px 0 14px">
+          <button type="button" id="trackRed" style="flex:1;padding:14px 8px;border:2px solid #111;background:#fff;color:#111;border-radius:8px;font-weight:bold;cursor:pointer">Red Team<br><span style="font-weight:normal;font-size:13px">Offensive</span></button>
+          <button type="button" id="trackBlue" style="flex:1;padding:14px 8px;border:2px solid #111;background:#fff;color:#111;border-radius:8px;font-weight:bold;cursor:pointer">Blue Team<br><span style="font-weight:normal;font-size:13px">Defensive</span></button>
+        </div>
         <label for="name">Full Name</label>
         <input type="text" id="name" autocomplete="off" autocapitalize="words" placeholder="Your full name">
         <div class="err" id="err1"></div>
@@ -293,6 +298,7 @@
         <h2>Application Submitted</h2>
         <p class="sub">Your application has been received. Save your Application Code.</p>
         <div class="success-code" id="appCode"></div>
+        <p class="detail"><b>Team:</b> <span id="sTrack"></span></p>
         <p class="detail"><b>Name:</b> <span id="sName"></span></p>
         <p class="detail"><b>Email:</b> <span id="sEmail"></span></p>
         <p class="detail"><b>Mobile:</b> <span id="sMobile"></span></p>
@@ -366,7 +372,7 @@ function flagEmoji(iso){
 }
 
 /* ---------- state (memory only — nothing in cookies/storage) ---------- */
-var state = { name:'', mobile:'', country:'PK', dial:'+92', email:'', sends:0, timerId:null, secondsLeft:0, startedAt:Date.now() };
+var state = { track:'', name:'', mobile:'', country:'PK', dial:'+92', email:'', sends:0, timerId:null, secondsLeft:0, startedAt:Date.now() };
 var $ = function(id){ return document.getElementById(id); };
 
 function showStep(n){
@@ -471,7 +477,18 @@ document.querySelectorAll('[data-back]').forEach(function(b){
   b.onclick = function(){ showStep(parseInt(b.getAttribute('data-back'),10)); };
 });
 
+function pickTrack(t){
+  state.track=t;
+  $('trackRed').style.background = t.indexOf('Red')===0 ? '#111' : '#fff';
+  $('trackRed').style.color = t.indexOf('Red')===0 ? '#fff' : '#111';
+  $('trackBlue').style.background = t.indexOf('Blue')===0 ? '#111' : '#fff';
+  $('trackBlue').style.color = t.indexOf('Blue')===0 ? '#fff' : '#111';
+  setErr('err1','');
+}
+$('trackRed').onclick=function(){ pickTrack('Red Team (Offensive)'); };
+$('trackBlue').onclick=function(){ pickTrack('Blue Team (Defensive)'); };
 $('btn1').onclick = function(){
+  if(!state.track){ setErr('err1','Please select Red Team (Offensive) or Blue Team (Defensive).'); return; }
   var n = $('name').value.trim().replace(/\s+/g,' ');
   if(!validName(n)){ setErr('err1','Please enter your full name using letters only (2–60 characters).'); return; }
   state.name=n; setErr('err1',''); showStep(2); $('mobile').focus();
@@ -583,7 +600,7 @@ $('btn4').onclick = function(){
   api({ action:'verifyCode', name:state.name, mobile:state.mobile, country:state.country, email:state.email, code:code })
     .then(function(res){
       if(!res.ok) throw { res:res };
-      return api({ action:'saveApplication', name:state.name, mobile:state.mobile, country:state.country, email:state.email, consent:true, token:res.token });
+      return api({ action:'saveApplication', name:state.name, mobile:state.mobile, country:state.country, email:state.email, consent:true, track:state.track, token:res.token });
     })
     .then(function(res){
       if(!res.ok) throw { res:res };
@@ -602,6 +619,7 @@ function showSuccess(appCode){
   $('progress').classList.add('hidden');
   $('success').classList.remove('hidden');
   $('appCode').textContent = appCode;
+  $('sTrack').textContent = state.track;
   $('sName').textContent = state.name;
   $('sEmail').textContent = state.email;
   $('sMobile').textContent = state.mobile;
@@ -637,7 +655,7 @@ function buildPdf(){
   c+=txt(state.appCode||'',24,76,564,true,false);
   // details table
   var rows=[
-    ['Name',state.name],['Email',state.email],['Mobile',state.mobile],
+    ['Team',state.track],['Name',state.name],['Email',state.email],['Mobile',state.mobile],
     ['Batch',(window.ESI_BATCH_LABEL||'Batch 1 (FREE)')],
     ['Starts',(window.ESI_BATCH_START_LINE||'Batch 1 starts on 1 January 2027. Duration: 1 month.')]
   ];
